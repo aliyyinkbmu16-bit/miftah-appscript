@@ -55,14 +55,16 @@
       border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px;
       padding: 10px; margin-bottom: 10px;
     }
-    .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .item-actions { display: flex; gap: 6px; }
     .btn {
       border: none; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-primary { background: var(--accent); color: #fff; width: 100%; }
     .btn-secondary { background: #e2e8f0; color: #0f172a; }
-    .btn-danger { background: #fee2e2; color: #991b1b; padding: 5px 9px; font-size: 11px; }
+    .btn-panel { background: #dbeafe; color: #1e3a8a; padding: 5px 9px; font-size: 11px; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; }
+    .btn-danger { background: #fee2e2; color: #991b1b; padding: 5px 9px; font-size: 11px; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; }
     .summary-box {
       background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
       padding: 10px 12px; margin-bottom: 12px; font-size: 13px;
@@ -326,17 +328,26 @@
       }
     }
 
-    function tambahItemRow(data = {}) {
+    function refreshNomorUrutPekerjaan() {
+      document.querySelectorAll("#itemsContainer .item-box").forEach((box, i) => {
+        const label = box.querySelector(".pek-title");
+        if (label) label.textContent = `Pekerjaan #${i + 1}`;
+      });
+    }
+
+    function tambahItemRow(data = {}, insertAfterBox = null) {
       const tarifDefault = Number(document.getElementById("setTarifPanel")?.value || 155000);
       const container = document.getElementById("itemsContainer");
-      const idx = container.children.length + 1;
 
       const div = document.createElement("div");
       div.className = "item-box";
       div.innerHTML = `
         <div class="item-head">
-          <span>Pekerjaan #${idx}</span>
-          <button type="button" class="btn-danger" onclick="this.parentElement.parentElement.remove(); hitungPreviewTagihan();">Hapus</button>
+          <span class="pek-title">Pekerjaan</span>
+          <div class="item-actions">
+            <button type="button" class="btn-panel" onclick="tambahPanelLanjutan(this)">+ Tambah Panel</button>
+            <button type="button" class="btn-danger" onclick="this.closest('.item-box').remove(); refreshNomorUrutPekerjaan(); hitungPreviewTagihan();">Hapus</button>
+          </div>
         </div>
         <div class="row-3">
           <div>
@@ -367,8 +378,35 @@
           </div>
         </div>
       `;
-      container.appendChild(div);
+
+      if (insertAfterBox && insertAfterBox.parentNode === container) {
+        insertAfterBox.insertAdjacentElement("afterend", div);
+      } else {
+        container.appendChild(div);
+      }
+
+      refreshNomorUrutPekerjaan();
       hitungPreviewTagihan();
+      return div;
+    }
+
+    function tambahPanelLanjutan(btn) {
+      const sourceBox = btn.closest(".item-box");
+      const unit = sourceBox?.querySelector(".it-unit")?.value || "";
+      const nopol = sourceBox?.querySelector(".it-nopol")?.value || "";
+      const order = sourceBox?.querySelector(".it-order")?.value || "";
+      const harga = sourceBox?.querySelector(".it-harga")?.value || Number(document.getElementById("setTarifPanel")?.value || 155000);
+
+      const newBox = tambahItemRow({
+        unit,
+        no_polisi: nopol,
+        order_no: order,
+        pekerjaan: "",
+        panel: 1,
+        harga_panel: Number(harga)
+      }, sourceBox);
+
+      newBox?.querySelector(".it-pek")?.focus();
     }
 
     function hitungPreviewTagihan() {
