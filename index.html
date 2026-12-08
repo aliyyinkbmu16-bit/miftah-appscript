@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem CINDA - Buana Auto Body</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-dark: #13263e;
+      --accent: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    header p { margin: 3px 0 0; font-size: 12px; opacity: 0.9; }
+    .container { max-width: 780px; margin: 12px auto; padding: 0 12px; }
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: var(--primary); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 600px) {
+      .row, .row-3 { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text); margin-bottom: 10px;
+    }
+    .item-box {
+      border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px;
+      padding: 10px; margin-bottom: 10px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .btn {
+      border: none; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #fee2e2; color: #991b1b; padding: 5px 9px; font-size: 11px; }
+    .summary-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 13px;
+    }
+    .summary-line { display: flex; justify-content: space-between; margin: 4px 0; }
+    .status-msg {
+      padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      margin-bottom: 12px; display: none;
+    }
+    .status-ok { background: #dcfce7; color: var(--ok); display: block; }
+    .status-err { background: #fee2e2; color: var(--err); display: block; }
+    .hidden { display: none; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VENDOR CINDA — BUANA AUTO BODY</h1>
+    <p>Input Lapangan & Keuangan (Siklus Tgl 1 & Tgl 15) • Pengelola: Miftah</p>
+  </header>
+
+  <div class="container">
+    <div id="statusBox" class="status-msg"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tagihan', this)">Tagihan Tgl 1 & 15</button>
+      <button class="tab-btn" onclick="switchTab('gaji', this)">Gaji 2Mgg & Kasbon</button>
+      <button class="tab-btn" onclick="switchTab('kas', this)">Kas, Darurat & Talang</button>
+      <button class="tab-btn" onclick="switchTab('beban', this)">Beban & % Bagi Hasil</button>
+    </div>
+
+    <!-- TAB 1: TAGIHAN PERIODE TGL 1 & TGL 15 + PERIODE BULAN BARU -->
+    <section id="tab-tagihan" class="card">
+      <div class="flex-between" style="margin-bottom:8px;">
+        <h2 class="card-title" style="margin:0;">Tagihan Jasa ke Buana Auto Body</h2>
+        <button type="button" class="btn btn-secondary" onclick="buatPeriodeBaru()">+ Periode Bulan Baru</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Bulan / Periode</label>
+          <input type="text" id="tagPeriode" value="02/02 December 2026" placeholder="Contoh: 02/02 January 2027" />
+        </div>
+        <div>
+          <label>Siklus Tagihan</label>
+          <select id="tagSiklus" onchange="otomatisNoInvoice()">
+            <option value="Tgl 1">Tanggal 1 (Siklus 1)</option>
+            <option value="Tgl 15">Tanggal 15 (Siklus 2)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>No. Invoice</label>
+          <input type="text" id="tagNoInv" value="INV/01" />
+        </div>
+        <div>
+          <label>Tanggal Tagihan</label>
+          <input type="text" id="tagTanggal" value="01 December 2026" />
+        </div>
+      </div>
+
+      <div class="flex-between" style="margin:6px 0 10px;">
+        <strong style="font-size:13px;">Rincian Pekerjaan Per Unit</strong>
+        <button type="button" class="btn btn-secondary" onclick="tambahItemRow()">+ Tambah Pekerjaan</button>
+      </div>
+
+      <div id="itemsContainer"></div>
+
+      <div class="summary-box">
+        <div class="summary-line"><span>Estimasi Total Kotor:</span><strong id="prevKotor">Rp 0</strong></div>
+        <div class="summary-line"><span>Potongan PPh 2%:</span><strong id="prevPph">Rp 0</strong></div>
+        <div class="summary-line"><span>Estimasi Bersih Setelah PPh:</span><strong id="prevBersih">Rp 0</strong></div>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="simpanTagihan()">Simpan Tagihan & Update Lembar Cetak</button>
+    </section>
+
+    <!-- TAB 2: GAJI 2 MINGGUAN & KASBON -->
+    <section id="tab-gaji" class="card hidden">
+      <h2 class="card-title">Gaji Karyawan (Tiap 2 Minggu) & Kasbon</h2>
+      <div class="row">
+        <div>
+          <label>Periode 2 Mingguan</label>
+          <input type="text" id="gajiPeriode" placeholder="Contoh: 01-15 Des 2026" />
+        </div>
+        <div>
+          <label>Nama Karyawan</label>
+          <input type="text" id="gajiNama" placeholder="Nama karyawan" />
+        </div>
+      </div>
+      <div class="row-3">
+        <div>
+          <label>Skema</label>
+          <select id="gajiSkema">
+            <option value="Bulanan">Bulanan (2 Mingguan)</option>
+            <option value="Borongan">Borongan</option>
+          </select>
+        </div>
+        <div>
+          <label>Hari / Volume</label>
+          <input type="number" id="gajiAbsVol" step="0.01" value="1" />
+        </div>
+        <div>
+          <label>Tarif Dasar (Rp)</label>
+          <input type="number" id="gajiTarif" value="0" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Lembur / Bonus (Rp)</label>
+          <input type="number" id="gajiLembur" value="0" />
+        </div>
+        <div>
+          <label>Potongan Kasbon (Rp)</label>
+          <input type="number" id="gajiPotongKasbon" value="0" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="simpanGaji()">Simpan Gaji 2 Mingguan</button>
+
+      <hr style="margin:16px 0; border:none; border-top:1px solid var(--border);" />
+      <h3 class="card-title">Catat Kasbon Karyawan</h3>
+      <div class="row">
+        <div>
+          <label>Nama Karyawan Kasbon</label>
+          <input type="text" id="ksbNama" placeholder="Nama karyawan" />
+        </div>
+        <div>
+          <label>Nominal Kasbon (Rp)</label>
+          <input type="number" id="ksbNominal" value="0" />
+        </div>
+      </div>
+      <label>Keterangan Kasbon</label>
+      <input type="text" id="ksbKet" placeholder="Catatan kasbon" />
+      <button type="button" class="btn btn-secondary" style="width:100%;" onclick="simpanKasbon()">Simpan Kasbon</button>
+    </section>
+
+    <!-- TAB 3: KAS (SALDO SIMPANAN), DANA DARURAT (HUMAN ERROR), DANA TALANG CINDA -->
+    <section id="tab-kas" class="card hidden">
+      <h2 class="card-title">Kas Simpanan, Dana Darurat & Dana Talang Cinda</h2>
+      <div class="row">
+        <div>
+          <label>Pos Dana</label>
+          <select id="kdtPos">
+            <option value="Kas Simpanan">Kas (Saldo Simpanan)</option>
+            <option value="Dana Darurat (Human Error)">Dana Darurat (Human Error / Kaca Pecah)</option>
+            <option value="Dana Talang (Uang Pribadi Cinda)">Dana Talang (Uang Pribadi Cinda)</option>
+          </select>
+        </div>
+        <div>
+          <label>Jenis Mutasi</label>
+          <select id="kdtJenis">
+            <option value="Masuk">Masuk / Tambah</option>
+            <option value="Keluar">Keluar / Pakai</option>
+            <option value="Pengembalian Talang">Pengembalian Talang Cinda</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Nominal (Rp)</label>
+          <input type="number" id="kdtNominal" value="0" />
+        </div>
+        <div>
+          <label>Pihak Terkait</label>
+          <input type="text" id="kdtPihak" placeholder="Contoh: Cinda / Unit Kaca Pecah" />
+        </div>
+      </div>
+      <label>Catatan Kejadian / Keterangan</label>
+      <textarea id="kdtCatatan" rows="2" placeholder="Contoh: Bongkar pasang kaca pintu pecah atau talangan kekurangan operasional"></textarea>
+      <button type="button" class="btn btn-primary" onclick="simpanKasDaruratTalang()">Simpan Mutasi Pos Dana</button>
+    </section>
+
+    <!-- TAB 4: BEBAN PASTI BULANAN & PERSENTASE BAGI HASIL MIFTAH & CINDA -->
+    <section id="tab-beban" class="card hidden">
+      <h2 class="card-title">Beban Pasti Bulanan</h2>
+      <div class="row">
+        <div>
+          <label>Bulan</label>
+          <input type="text" id="bbnBulan" placeholder="Contoh: Desember 2026" />
+        </div>
+        <div>
+          <label>Nama Beban Pasti</label>
+          <input type="text" id="bbnNama" placeholder="Nama pengeluaran rutin bulanan" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Anggaran / Realisasi (Rp)</label>
+          <input type="number" id="bbnNominal" value="0" />
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="bbnStatus">
+            <option value="Belum Bayar">Belum Bayar</option>
+            <option value="Lunas">Lunas</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="simpanBeban()">Simpan Beban Pasti</button>
+
+      <hr style="margin:16px 0; border:none; border-top:1px solid var(--border);" />
+      <h3 class="card-title">Pengaturan Persentase Bagi Hasil Miftah & Cinda</h3>
+      <p style="font-size:12px; color:var(--muted); margin-top:0;">
+        Bukan gaji pokok — persentase dapat disesuaikan kapan saja sesuai hasil perundingan (contoh awal 10%).
+      </p>
+      <div class="row">
+        <div>
+          <label>Persentase Bagi Hasil (%)</label>
+          <input type="number" id="setPersen" step="0.5" value="10" />
+        </div>
+        <div>
+          <label>Tarif Standar / Panel (Rp)</label>
+          <input type="number" id="setTarifPanel" value="155000" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" style="width:100%;" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+    </section>
+  </div>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxZgF6nMYgANm2vLRT-v6HJ4WV5Ow5ZEgbFwJuhXySBLqoU62J39eW8g9MrUT898vqR/exec";
+
+    let invCounter = 1;
+
+    function formatRp(n) {
+      return "Rp " + Math.round(Number(n || 0)).toLocaleString("id-ID");
+    }
+
+    function showStatus(msg, isError) {
+      const box = document.getElementById("statusBox");
+      box.textContent = msg;
+      box.className = "status-msg " + (isError ? "status-err" : "status-ok");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll("section[id^='tab-']").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function otomatisNoInvoice() {
+      const siklus = document.getElementById("tagSiklus").value;
+      const suffix = siklus === "Tgl 15" ? "B" : "A";
+      document.getElementById("tagNoInv").value = `INV/${String(invCounter).padStart(2, "0")}-${suffix}`;
+    }
+
+    function buatPeriodeBaru() {
+      invCounter += 1;
+      const nextPeriod = prompt("Masukkan nama Bulan / Periode baru:", "02/02 January 2027");
+      if (nextPeriod && nextPeriod.trim() !== "") {
+        document.getElementById("tagPeriode").value = nextPeriod.trim();
+        document.getElementById("tagNoInv").value = "INV/" + String(invCounter).padStart(2, "0");
+        document.getElementById("itemsContainer").innerHTML = "";
+        tambahItemRow();
+        hitungPreviewTagihan();
+        showStatus("Periode baru disiapkan. Silakan isi pekerjaan lalu klik Simpan.", false);
+      }
+    }
+
+    function tambahItemRow(data = {}) {
+      const tarifDefault = Number(document.getElementById("setTarifPanel")?.value || 155000);
+      const container = document.getElementById("itemsContainer");
+      const idx = container.children.length + 1;
+
+      const div = document.createElement("div");
+      div.className = "item-box";
+      div.innerHTML = `
+        <div class="item-head">
+          <span>Pekerjaan #${idx}</span>
+          <button type="button" class="btn-danger" onclick="this.parentElement.parentElement.remove(); hitungPreviewTagihan();">Hapus</button>
+        </div>
+        <div class="row-3">
+          <div>
+            <label>Unit</label>
+            <input type="text" class="it-unit" value="${data.unit || ""}" placeholder="CALYA / AVANZA" oninput="hitungPreviewTagihan()" />
+          </div>
+          <div>
+            <label>No Polisi</label>
+            <input type="text" class="it-nopol" value="${data.no_polisi || ""}" placeholder="T 1401 XY" />
+          </div>
+          <div>
+            <label>Order</label>
+            <input type="text" class="it-order" value="${data.order_no || ""}" placeholder="MNC / TOB" />
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label>Pekerjaan</label>
+            <input type="text" class="it-pek" value="${data.pekerjaan || ""}" placeholder="KC BUMPER DEPAN" />
+          </div>
+          <div>
+            <label>Panel</label>
+            <input type="number" step="0.01" class="it-panel" value="${data.panel ?? 1}" oninput="hitungPreviewTagihan()" />
+          </div>
+          <div>
+            <label>Harga / Panel (Rp)</label>
+            <input type="number" class="it-harga" value="${data.harga_panel ?? tarifDefault}" oninput="hitungPreviewTagihan()" />
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+      hitungPreviewTagihan();
+    }
+
+    function hitungPreviewTagihan() {
+      let kotor = 0;
+      document.querySelectorAll("#itemsContainer .item-box").forEach(box => {
+        const panel = Number(box.querySelector(".it-panel")?.value || 0);
+        const harga = Number(box.querySelector(".it-harga")?.value || 0);
+        kotor += Math.round(panel * harga);
+      });
+      const pph = Math.round(kotor * 0.02);
+      const bersih = kotor - pph;
+      document.getElementById("prevKotor").textContent = formatRp(kotor);
+      document.getElementById("prevPph").textContent = formatRp(pph);
+      document.getElementById("prevBersih").textContent = formatRp(bersih);
+    }
+
+    async function kirimKeAppsScript(tipe, data) {
+      try {
+        showStatus("Mengirim data ke Google Sheets...", false);
+        const res = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ tipe, data })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          showStatus("Berhasil tersimpan ke Google Sheets!", false);
+        } else {
+          showStatus("Gagal: " + (json.error || "Terjadi kesalahan"), true);
+        }
+      } catch (err) {
+        showStatus("Error koneksi: " + err.message, true);
+      }
+    }
+
+    function simpanTagihan() {
+      const items = [];
+      document.querySelectorAll("#itemsContainer .item-box").forEach(box => {
+        items.push({
+          unit: box.querySelector(".it-unit").value.trim(),
+          no_polisi: box.querySelector(".it-nopol").value.trim(),
+          order_no: box.querySelector(".it-order").value.trim(),
+          pekerjaan: box.querySelector(".it-pek").value.trim(),
+          panel: Number(box.querySelector(".it-panel").value || 0),
+          harga_panel: Number(box.querySelector(".it-harga").value || 155000)
+        });
+      });
+
+      kirimKeAppsScript("simpan_tagihan", {
+        bulan_periode: document.getElementById("tagPeriode").value.trim(),
+        siklus: document.getElementById("tagSiklus").value,
+        no_invoice: document.getElementById("tagNoInv").value.trim(),
+        tanggal_tagihan: document.getElementById("tagTanggal").value.trim(),
+        items
+      });
+    }
+
+    function simpanGaji() {
+      kirimKeAppsScript("simpan_gaji_2mingguan", {
+        periode_2mgg: document.getElementById("gajiPeriode").value.trim(),
+        nama_karyawan: document.getElementById("gajiNama").value.trim(),
+        skema: document.getElementById("gajiSkema").value,
+        absen_atau_volume: Number(document.getElementById("gajiAbsVol").value || 0),
+        tarif_dasar: Number(document.getElementById("gajiTarif").value || 0),
+        lembur_bonus: Number(document.getElementById("gajiLembur").value || 0),
+        potongan_kasbon: Number(document.getElementById("gajiPotongKasbon").value || 0)
+      });
+    }
+
+    function simpanKasbon() {
+      kirimKeAppsScript("simpan_kasbon", {
+        nama_karyawan: document.getElementById("ksbNama").value.trim(),
+        nominal_kasbon: Number(document.getElementById("ksbNominal").value || 0),
+        keterangan: document.getElementById("ksbKet").value.trim()
+      });
+    }
+
+    function simpanKasDaruratTalang() {
+      kirimKeAppsScript("simpan_kas_darurat_talang", {
+        pos_dana: document.getElementById("kdtPos").value,
+        jenis_mutasi: document.getElementById("kdtJenis").value,
+        nominal: Number(document.getElementById("kdtNominal").value || 0),
+        pihak_terkait: document.getElementById("kdtPihak").value.trim(),
+        catatan_kejadian: document.getElementById("kdtCatatan").value.trim()
+      });
+    }
+
+    function simpanBeban() {
+      kirimKeAppsScript("simpan_beban_pasti", {
+        bulan: document.getElementById("bbnBulan").value.trim(),
+        nama_beban: document.getElementById("bbnNama").value.trim(),
+        anggaran: Number(document.getElementById("bbnNominal").value || 0),
+        realisasi: Number(document.getElementById("bbnNominal").value || 0),
+        status: document.getElementById("bbnStatus").value
+      });
+    }
+
+    function simpanPengaturan() {
+      kirimKeAppsScript("simpan_pengaturan", {
+        persen_bagi_hasil_miftah_cinda: Number(document.getElementById("setPersen").value || 10),
+        tarif_panel_standar: Number(document.getElementById("setTarifPanel").value || 155000)
+      });
+    }
+
+    tambahItemRow();
+  </script>
+</body>
+</html>
